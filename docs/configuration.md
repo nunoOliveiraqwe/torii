@@ -102,7 +102,7 @@ When `acme.domains` is omitted, Torii collects domains from the route hosts on A
 | `disable-http2` | `bool` | Set `true` to disable HTTP/2 (H2C for plain HTTP). |
 | `read-timeout` | `duration` | Server read timeout. |
 | `read-header-timeout` | `duration` | Server read-header timeout. |
-| `write-timeout` | `duration` | Server write timeout. |
+| `write-timeout` | `duration` | Write timeout for responses. It is refreshed on every write/flush, so active streaming responses (SSE, chunked downloads, etc.) are not cut off; the timeout applies to stalled writes instead. |
 | `idle-timeout` | `duration` | Server idle timeout. |
 | `tls.use-acme` | `bool` | Enable automatic TLS via ACME DNS-01. |
 | `tls.cert` | `string` | Path to TLS certificate (manual TLS). |

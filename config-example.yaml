@@ -160,7 +160,7 @@ net-config:
       # disable-http2: false           # Set true to disable HTTP/2 (H2C for plain HTTP)
       # read-timeout: 30s              # Server-level read timeout
       # read-header-timeout: 10s       # Server-level read-header timeout
-      # write-timeout: 30s             # Server-level write timeout
+      # write-timeout: 30s             # Idle write timeout; refreshed while data is streaming
       # idle-timeout: 120s             # Server-level idle timeout
 
       default:
@@ -522,7 +522,7 @@ net-config:
       # disable-http2: false
       # read-timeout: 30s
       # read-header-timeout: 10s
-      # write-timeout: 30s
+      # write-timeout: 30s             # Idle write timeout; refreshed while data is streaming
       # idle-timeout: 120s
 
       routes:

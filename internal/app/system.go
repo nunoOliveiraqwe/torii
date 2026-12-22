@@ -13,6 +13,7 @@ import (
 	"github.com/nunoOliveiraqwe/torii/internal/bus"
 	"github.com/nunoOliveiraqwe/torii/internal/service"
 	"github.com/nunoOliveiraqwe/torii/internal/sqlite"
+	"github.com/nunoOliveiraqwe/torii/internal/store"
 	"github.com/nunoOliveiraqwe/torii/internal/subsystem"
 	"github.com/nunoOliveiraqwe/torii/internal/subsystem/activity"
 	cacheSub "github.com/nunoOliveiraqwe/torii/internal/subsystem/cache"
@@ -57,6 +58,7 @@ type SystemService interface {
 	GetCacheSubsystem() *cacheSub.Subsystem
 	GetSSEBroker() *SSEBroker
 	GetEventBus() bus.Bus
+	GetMiddlewareStore() *store.MiddlewareStore
 	GetProxyConfig(port int) *config.HTTPListener
 	GetSystemHealth() *SystemHealth
 	GetToriiVersion() string
@@ -116,6 +118,7 @@ type managedService struct {
 	micro                *proxy.Torii
 	cacheSubsystem       *cacheSub.Subsystem
 	db                   *sqlite.DB
+	middlewareStore      *store.MiddlewareStore
 	sessions             *session.UserRegistry
 	serviceStore         *service.ServiceStore
 	globalMetricsManager *metrics.ConnectionMetricsManager
@@ -139,8 +142,16 @@ func NewSystemService(conf config.AppConfig, configPath, dataDir, toriiVersion s
 	zap.S().Infof("Database opened at %s", dbPath)
 
 	serviceStore := service.NewServiceStore(service.NewDataStore(db), conf.Acme)
+
+	middleDNS := filepath.Join(dataDir, "middleware.db")
+	middleDb := sqlite.NewDBWithMigration(middleDNS, sqlite.MiddlewareMigration)
+	if err := middleDb.Open(); err != nil {
+		return nil, fmt.Errorf("failed to open database at %s: %w", middleDNS, err)
+	}
+	newMiddlewareStore := service.NewMiddlewareStore(middleDb)
+
 	eventBus := bus.NewEventBus()
-	m, err := proxy.NewTorii(conf.NetConfig, mgr, cacheSubsystem, serviceStore.GetAcmeService(), eventBus)
+	m, err := proxy.NewTorii(conf.NetConfig, mgr, cacheSubsystem, serviceStore.GetAcmeService(), eventBus, newMiddlewareStore)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create micro proxy: %w", err)
 	}
@@ -153,6 +164,7 @@ func NewSystemService(conf config.AppConfig, configPath, dataDir, toriiVersion s
 		eventBus:             eventBus,
 		micro:                m,
 		db:                   db,
+		middlewareStore:      newMiddlewareStore,
 		cacheSubsystem:       cacheSubsystem,
 		sessions:             sessions,
 		globalMetricsManager: mgr,
@@ -211,6 +223,10 @@ func (s *managedService) GetSessionRegistry() *session.UserRegistry {
 
 func (s *managedService) GetEventBus() bus.Bus {
 	return s.eventBus
+}
+
+func (s *managedService) GetMiddlewareStore() *store.MiddlewareStore {
+	return s.middlewareStore
 }
 
 func (s *managedService) GetServiceStore() *service.ServiceStore {

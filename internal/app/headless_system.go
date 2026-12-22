@@ -11,6 +11,7 @@ import (
 	"github.com/nunoOliveiraqwe/torii/internal/bus"
 	"github.com/nunoOliveiraqwe/torii/internal/service"
 	"github.com/nunoOliveiraqwe/torii/internal/sqlite"
+	"github.com/nunoOliveiraqwe/torii/internal/store"
 	"github.com/nunoOliveiraqwe/torii/internal/subsystem"
 	"github.com/nunoOliveiraqwe/torii/internal/subsystem/activity"
 	cacheSub "github.com/nunoOliveiraqwe/torii/internal/subsystem/cache"
@@ -51,7 +52,7 @@ func NewHeadlessService(conf config.AppConfig, dataDir string) (SystemService, e
 	}
 	eventBus := bus.NewEventBus()
 
-	m, err := proxy.NewTorii(conf.NetConfig, mgr, cacheSubsystem, acmeSvc, eventBus)
+	m, err := proxy.NewTorii(conf.NetConfig, mgr, cacheSubsystem, acmeSvc, eventBus, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create micro proxy: %w", err)
 	}
@@ -117,6 +118,10 @@ func (s *headlessService) GetSessionRegistry() *session.UserRegistry {
 
 func (s *headlessService) GetEventBus() bus.Bus {
 	return s.eventBus
+}
+
+func (s *headlessService) GetMiddlewareStore() *store.MiddlewareStore {
+	return nil
 }
 
 func (s *headlessService) GetServiceStore() *service.ServiceStore {

@@ -32,7 +32,7 @@ func (b *activityCaptureBus) Subscribe(_ bus.Topic, _ bus.ListenerCallback) (bus
 
 func TestGlobalTrustedProxyResolvedClientIPReachesActivityEvent(t *testing.T) {
 	eventBus := &activityCaptureBus{}
-	buildCtx := requestctx.NewBuildContext(nil, nil, eventBus, 0, "", "", "", "").
+	buildCtx := requestctx.NewBuildContext(nil, nil, eventBus, nil, 0, "", "", "", "").
 		WithRuntimeContext(context.Background()).
 		WithPort(8092).
 		WithServerID("http-8092")
