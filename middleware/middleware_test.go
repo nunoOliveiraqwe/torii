@@ -61,7 +61,7 @@ func TestGetMiddleware_EmptyKey(t *testing.T) {
 
 func TestGetAvailableMiddlewares(t *testing.T) {
 	names := GetAvailableMiddlewares()
-	assert.Len(t, names, 20)
+	assert.Len(t, names, 21)
 	assert.Contains(t, names, "Metrics")
 	assert.Contains(t, names, "RequestId")
 	assert.Contains(t, names, "RequestLog")
@@ -82,6 +82,7 @@ func TestGetAvailableMiddlewares(t *testing.T) {
 	assert.Contains(t, names, "TOTP")
 	assert.Contains(t, names, "CorazaWaf")
 	assert.Contains(t, names, "StaticFileServer")
+	assert.Contains(t, names, "AutoSwaggerDocsGenerator")
 }
 
 // ---------------------------------------------------------------------------

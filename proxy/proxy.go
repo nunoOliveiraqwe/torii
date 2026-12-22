@@ -12,6 +12,7 @@ import (
 	"github.com/nunoOliveiraqwe/torii/internal/bus"
 	"github.com/nunoOliveiraqwe/torii/internal/requestctx"
 	"github.com/nunoOliveiraqwe/torii/internal/service"
+	"github.com/nunoOliveiraqwe/torii/internal/store"
 	cacheSub "github.com/nunoOliveiraqwe/torii/internal/subsystem/cache"
 	"github.com/nunoOliveiraqwe/torii/metrics"
 	"github.com/nunoOliveiraqwe/torii/middleware"
@@ -38,12 +39,13 @@ type Torii struct {
 	gDispatcher        *GlobalDispatcher
 	acmeService        *service.AcmeService
 	eventBus           bus.Bus
+	middlewareStore    *store.MiddlewareStore
 	metricsManager     *metrics.ConnectionMetricsManager
 	cacheSubsystem     *cacheSub.Subsystem
 }
 
 func NewTorii(conf config.NetworkConfig, mgr *metrics.ConnectionMetricsManager,
-	cacheSubsystem *cacheSub.Subsystem, acmeService *service.AcmeService, eventBus bus.Bus) (*Torii, error) {
+	cacheSubsystem *cacheSub.Subsystem, acmeService *service.AcmeService, eventBus bus.Bus, middlewareStore *store.MiddlewareStore) (*Torii, error) {
 	zap.S().Info("Initializing torii with configuration: ", conf)
 	m := Torii{
 		eventBus:           eventBus,
@@ -53,6 +55,7 @@ func NewTorii(conf config.NetworkConfig, mgr *metrics.ConnectionMetricsManager,
 		metricsManager:     mgr,
 		acmeService:        acmeService,
 		cacheSubsystem:     cacheSubsystem,
+		middlewareStore:    middlewareStore,
 	}
 	ctx := m.buildMiddlewareContext(context.Background())
 	err := m.initializeHttpNetworkStackFromConf(ctx, conf)
@@ -75,6 +78,7 @@ func (m *Torii) buildMiddlewareContext(ctx context.Context) middleware.BuildCont
 		m.metricsManager,
 		m.cacheSubsystem,
 		m.eventBus,
+		m.middlewareStore,
 		0,
 		"",
 		"",

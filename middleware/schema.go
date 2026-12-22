@@ -450,6 +450,20 @@ func GetMiddlewareSchemas() []MiddlewareSchema {
 					HelpText:    "CRS rule IDs to exclude. Use this to suppress known false positives for your application."},
 			},
 		},
+		{
+			Name:        "AutoSwaggerDocsGenerator",
+			Description: "",
+			Fields: []OptionField{
+				{
+					Key:         "mounting-path",
+					Label:       "JSON serving path",
+					Default:     "/docs",
+					Type:        FieldTypeString,
+					Placeholder: "/docs",
+					HelpText:    "Serving Swagger JSON file at",
+				},
+			},
+		},
 	}
 	for i, s := range schemas {
 		if entry, exists := registry[s.Name]; exists && entry.Terminates {

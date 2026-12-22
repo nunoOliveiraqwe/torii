@@ -42,6 +42,7 @@ func buildMux(conf config.APIServerConfig, svc app.SystemService) *http.ServeMux
 		svc.GetGlobalMetricsManager(),
 		svc.GetCacheSubsystem(),
 		svc.GetEventBus(),
+		svc.GetMiddlewareStore(),
 		conf.Port,
 		fmt.Sprintf("http-%d", conf.Port),
 		"",

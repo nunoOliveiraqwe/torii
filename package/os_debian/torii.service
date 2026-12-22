@@ -38,7 +38,7 @@ ProtectClock=yes
 ProtectHostname=yes
 ProtectProc=invisible
 RestrictSUIDSGID=yes
-ReadWritePaths=/var/lib/torii
+ReadWritePaths=/var/lib/torii /etc/torii
 
 
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK

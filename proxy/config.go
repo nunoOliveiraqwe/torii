@@ -56,6 +56,7 @@ func buildHandlerChain(ctx middleware.BuildContext, serverId string, conf config
 	}
 
 	hostHandler = requestctx.InjectContextStruct(ctx, hostHandler.ServeHTTP)
+	hostHandler = withIdleWriteTimeout(hostHandler, conf.WriteTimeout)
 	return hostHandler, cancel, backends, routeSnapshots, nil
 }
 

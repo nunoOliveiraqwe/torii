@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/nunoOliveiraqwe/torii/internal/bus"
+	"github.com/nunoOliveiraqwe/torii/internal/store"
 	cacheSub "github.com/nunoOliveiraqwe/torii/internal/subsystem/cache"
 	"github.com/nunoOliveiraqwe/torii/metrics"
 )
@@ -16,6 +17,7 @@ type BuildContext struct {
 	MetricsManager      *metrics.ConnectionMetricsManager
 	CacheSubsystem      *cacheSub.Subsystem
 	EventBus            bus.Bus
+	MiddlewareStore     *store.MiddlewareStore
 	Port                int
 	ServerID            string
 	Host                string
@@ -24,12 +26,13 @@ type BuildContext struct {
 }
 
 func NewBuildContext(metricsManager *metrics.ConnectionMetricsManager, cacheSubsystem *cacheSub.Subsystem,
-	eventBus bus.Bus, port int, serverID, host, path, overrideMetricsName string) BuildContext {
+	eventBus bus.Bus, middleStore *store.MiddlewareStore, port int, serverID, host, path, overrideMetricsName string) BuildContext {
 	return BuildContext{
 		RuntimeContext:      context.Background(),
 		MetricsManager:      metricsManager,
 		CacheSubsystem:      cacheSubsystem,
 		EventBus:            eventBus,
+		MiddlewareStore:     middleStore,
 		Port:                port,
 		ServerID:            serverID,
 		Host:                host,

@@ -24,3 +24,9 @@ func NewDataStore(db *sqlite.DB) *DataStore {
 		ApiKeyStore:       sqlite.NewApiKeyStore(db),
 	}
 }
+
+func NewMiddlewareStore(db *sqlite.DB) *store.MiddlewareStore {
+	return &store.MiddlewareStore{
+		DocsStore: sqlite.NewDocsStore(db),
+	}
+}

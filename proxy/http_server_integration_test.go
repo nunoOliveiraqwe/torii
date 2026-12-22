@@ -206,7 +206,7 @@ func generateClientCertificateFiles(t *testing.T) (string, string) {
 func createTestContext() middleware.BuildContext {
 	mgr := metrics.NewGlobalMetricsHandler(1, context.Background())
 	mgr.StartCollectingMetrics()
-	return requestctx.NewBuildContext(mgr, nil, nil, 0, "", "", "", "").
+	return requestctx.NewBuildContext(mgr, nil, nil, nil, 0, "", "", "", "").
 		WithRuntimeContext(context.Background())
 }
 
@@ -4036,7 +4036,7 @@ func TestEdge_NewToriiWithoutGlobalConfigCanAddHttpServerLater(t *testing.T) {
 	mgr.StartCollectingMetrics()
 	t.Cleanup(mgr.StopCollectingMetrics)
 
-	torii, err := NewTorii(config.NetworkConfig{}, mgr, nil, nil, nil)
+	torii, err := NewTorii(config.NetworkConfig{}, mgr, nil, nil, nil, nil)
 	require.NoError(t, err)
 
 	err = torii.AddHttpServer(context.Background(), simpleListener(port, backend.URL, nil))

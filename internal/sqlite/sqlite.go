@@ -16,7 +16,27 @@ import (
 )
 
 //go:embed migrations/*.sql
-var migrationFS embed.FS
+var systemMigrationFS embed.FS
+
+//go:embed middlemigrations/*.sql
+var middlewareMigrationFS embed.FS
+
+type MigrationFS int
+
+const (
+	SystemMigration MigrationFS = iota
+	MiddlewareMigration
+)
+
+type migrationSet struct {
+	files embed.FS
+	glob  string
+}
+
+var migrations = map[MigrationFS]migrationSet{
+	SystemMigration:     {files: systemMigrationFS, glob: "migrations/*.sql"},
+	MiddlewareMigration: {files: middlewareMigrationFS, glob: "middlemigrations/*.sql"},
+}
 
 type DB struct {
 	db     *sql.DB
@@ -24,12 +44,24 @@ type DB struct {
 	cancel func()
 	DSN    string
 	Now    func() time.Time
+	MigrationFS
 }
 
 func NewDB(dsn string) *DB {
 	db := &DB{
-		DSN: dsn,
-		Now: time.Now,
+		DSN:         dsn,
+		Now:         time.Now,
+		MigrationFS: SystemMigration,
+	}
+	db.ctx, db.cancel = context.WithCancel(context.Background())
+	return db
+}
+
+func NewDBWithMigration(dsn string, migrationFS MigrationFS) *DB {
+	db := &DB{
+		DSN:         dsn,
+		Now:         time.Now,
+		MigrationFS: migrationFS,
 	}
 	db.ctx, db.cancel = context.WithCancel(context.Background())
 	return db
@@ -69,7 +101,11 @@ func (db *DB) Open() (err error) {
 		return fmt.Errorf("foreign keys pragma: %w", err)
 	}
 
-	if err := db.migrate(); err != nil {
+	migration, ok := migrations[db.MigrationFS]
+	if !ok {
+		return fmt.Errorf("unknown migration set: %d", db.MigrationFS)
+	}
+	if err := db.migrate(migration.files, migration.glob); err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}
 
@@ -78,13 +114,13 @@ func (db *DB) Open() (err error) {
 
 // migrate sets up migration tracking and executes pending migration files.
 //
-// Migration files are embedded in the sqlite/migration folder and are executed
-// in lexigraphical order.
+// Migration files are embedded in the configured migration folder and are
+// executed in lexicographical order.
 //
 // Once a migration is run, its name is stored in the 'migrations' table so it
 // is not re-executed. Migrations run in a transaction to prevent partial
 // migrations.
-func (db *DB) migrate() error {
+func (db *DB) migrate(migrationFS embed.FS, glob string) error {
 	// Ensure the 'migrations' table exists so we don't duplicate migrations.
 	if _, err := db.db.Exec(`CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY);`); err != nil {
 		return fmt.Errorf("cannot create migrations table: %w", err)
@@ -92,7 +128,7 @@ func (db *DB) migrate() error {
 
 	// Read migration files from our embedded file system.
 	// This uses Go 1.16's 'embed' package.
-	names, err := fs.Glob(migrationFS, "migrations/*.sql")
+	names, err := fs.Glob(migrationFS, glob)
 	if err != nil {
 		return err
 	}
@@ -100,7 +136,7 @@ func (db *DB) migrate() error {
 
 	// Loop over all migration files and execute them in order.
 	for _, name := range names {
-		if err := db.migrateFile(name); err != nil {
+		if err := db.migrateFile(migrationFS, name); err != nil {
 			return fmt.Errorf("migration error: name=%q err=%w", name, err)
 		}
 	}
@@ -109,7 +145,7 @@ func (db *DB) migrate() error {
 
 // migrate runs a single migration file within a transaction. On success, the
 // migration file name is saved to the "migrations" table to prevent re-running.
-func (db *DB) migrateFile(name string) error {
+func (db *DB) migrateFile(migrationFS embed.FS, name string) error {
 	tx, err := db.db.Begin()
 	if err != nil {
 		return err
